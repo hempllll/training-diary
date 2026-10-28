@@ -50,7 +50,8 @@ function positionAt(bar: HTMLElement, x: number): number {
  * slides to the selected tab (stretching as it goes, re-keyed per tab), and
  * the bar grows slightly while a finger is on it. Sliding the finger along
  * the bar drags the highlight with it; letting go picks the tab under it.
- * Holding a tab with several pages pops up a menu of them above it.
+ * Holding a tab with several pages pops up a menu of them above it: slide
+ * the finger onto a page and let go to open it, or let go elsewhere and tap.
  */
 export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
   const [pressed, setPressed] = useState(false)
@@ -58,7 +59,12 @@ export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
   const [drag, setDrag] = useState<number | null>(null)
   /** The held tab whose pages are showing, and where its menu goes. */
   const [menu, setMenu] = useState<{ tab: Tab; x: number; bottom: number } | null>(null)
+  /** The menu item under the finger that opened the menu, while it is still down. */
+  const [hovered, setHovered] = useState<number | null>(null)
   const startX = useRef(0)
+  const pointerId = useRef(0)
+  /** The menu was opened by holding, and that finger is still down. */
+  const holding = useRef(false)
   const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   // A drag or a hold ends with a click on the button it started on; ignore that.
   const skipClick = useRef(false)
@@ -66,26 +72,52 @@ export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
 
   useEffect(() => () => clearTimeout(holdTimer.current), [])
 
-  function openMenu(t: Tab, button: HTMLElement) {
-    if (!pages[t]) return
+  function openMenu(t: Tab, button: HTMLElement, held = false) {
+    if (!pages[t] || menu?.tab === t) return
+    const bar = button.parentElement!
     const box = button.getBoundingClientRect()
-    const bar = button.parentElement!.getBoundingClientRect()
-    setMenu({ tab: t, x: box.left + box.width / 2, bottom: window.innerHeight - bar.top + 10 })
+    setMenu({ tab: t, x: box.left + box.width / 2, bottom: window.innerHeight - bar.getBoundingClientRect().top + 10 })
     backdropTouched.current = false
     skipClick.current = true
     release()
+    if (held) {
+      holding.current = true
+      // Keep getting the finger's moves on the bar while it is over the menu.
+      // (Touch already sends them to the button it started on.)
+      try {
+        bar.setPointerCapture?.(pointerId.current)
+      } catch {
+        // The finger was lifted in the meantime.
+      }
+    }
+  }
+
+  /** Index of the menu item at a point, if any. */
+  function itemAt(x: number, y: number): number | null {
+    const item = document.elementFromPoint?.(x, y)?.closest<HTMLElement>('.tab-menu [role="menuitem"]')
+    return item ? Number(item.dataset.index) : null
+  }
+
+  function choose(index: number) {
+    setMenu(null)
+    pages[menu!.tab]![index].onSelect()
   }
 
   function onPointerDown(e: PointerEvent<HTMLElement>) {
     setPressed(true)
     startX.current = e.clientX
+    pointerId.current = e.pointerId
     skipClick.current = false
     const button = (e.target as Element).closest<HTMLElement>('button[data-tab]')
     clearTimeout(holdTimer.current)
-    if (button) holdTimer.current = setTimeout(() => openMenu(button.dataset.tab as Tab, button), HOLD_MS)
+    if (button) holdTimer.current = setTimeout(() => openMenu(button.dataset.tab as Tab, button, true), HOLD_MS)
   }
 
   function onPointerMove(e: PointerEvent<HTMLElement>) {
+    if (holding.current) {
+      setHovered(itemAt(e.clientX, e.clientY))
+      return
+    }
     if (!pressed) return
     if (drag === null) {
       if (Math.abs(e.clientX - startX.current) < DRAG_START) return
@@ -96,7 +128,15 @@ export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
     setDrag(positionAt(e.currentTarget, e.clientX))
   }
 
-  function onPointerUp() {
+  function onPointerUp(e: PointerEvent<HTMLElement>) {
+    if (holding.current) {
+      // Let go on a page: open it. Anywhere else: the menu stays for a tap.
+      holding.current = false
+      setHovered(null)
+      const index = itemAt(e.clientX, e.clientY)
+      if (index !== null) choose(index)
+      return
+    }
     if (drag !== null) {
       skipClick.current = true
       const next = TABS[Math.round(drag)].id
@@ -107,6 +147,8 @@ export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
 
   function release() {
     clearTimeout(holdTimer.current)
+    holding.current = false
+    setHovered(null)
     setPressed(false)
     setDrag(null)
   }
@@ -123,7 +165,7 @@ export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={release}
-        onPointerLeave={() => drag === null && release()}
+        onPointerLeave={() => drag === null && !holding.current && release()}
       >
         <span className="tab-indicator" aria-hidden="true">
           <span key={tab} className="tab-blob" />
@@ -178,15 +220,14 @@ export function NavBar({ tab, onSelect, pages = {} }: NavBarProps) {
             style={{ '--x': `${menu.x}px`, bottom: menu.bottom } as CSSProperties}
             onKeyDown={(e) => e.key === 'Escape' && setMenu(null)}
           >
-            {pages[menu.tab]!.map((p) => (
+            {pages[menu.tab]!.map((p, i) => (
               <button
                 key={p.label}
                 type="button"
                 role="menuitem"
-                onClick={() => {
-                  setMenu(null)
-                  p.onSelect()
-                }}
+                data-index={i}
+                className={i === hovered ? 'hovered' : undefined}
+                onClick={() => choose(i)}
               >
                 {p.label}
               </button>

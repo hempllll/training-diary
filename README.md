@@ -156,7 +156,8 @@ Tap or drag across a chart to read the value of any day; the newest is shown fir
 ### Moving around
 
 - **Tap a tab** to open its first page. **Hold Library or Stats** to pick one of its
-  pages from a small menu.
+  pages from a small menu: slide your finger onto a page and let go to open it, or
+  let go anywhere else and tap one.
 - **Swipe sideways** across a page to go to the next or previous page, through all
   tabs in order (Training days → Exercises → Plans → Stats …).
 - **Drag along the tab bar** to slide its highlight to another tab.

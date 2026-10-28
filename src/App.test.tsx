@@ -659,6 +659,49 @@ describe('tabs with several pages', () => {
   })
 })
 
+describe('holding a tab and sliding onto a page', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    // @ts-expect-error jsdom has no elementFromPoint; remove the stub again.
+    delete document.elementFromPoint
+  })
+
+  it('opens the page the finger is let go on', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await renderApp()
+    // jsdom does no layout: say which element is under each x position.
+    let under: Element | null = null
+    document.elementFromPoint = () => under
+    const library = within(nav()).getByRole('button', { name: /Library/ })
+    const hold = () => {
+      fireEvent.pointerDown(library, { clientX: 190, clientY: 800, pointerId: 1 })
+      act(() => vi.advanceTimersByTime(500))
+      return within(screen.getByRole('menu', { name: 'Library' }))
+    }
+
+    let menu = hold()
+    under = menu.getByRole('menuitem', { name: 'Exercises' })
+    fireEvent.pointerMove(library, { clientX: 190, clientY: 700, pointerId: 1 })
+    expect(under).toHaveClass('hovered')
+    under = menu.getByRole('menuitem', { name: 'Plans' })
+    fireEvent.pointerMove(library, { clientX: 190, clientY: 740, pointerId: 1 })
+    expect(under).toHaveClass('hovered')
+    expect(menu.getByRole('menuitem', { name: 'Exercises' })).not.toHaveClass('hovered')
+    fireEvent.pointerUp(library, { clientX: 190, clientY: 740, pointerId: 1 })
+    fireEvent.click(library) // ends the touch; doesn't open the tab's first page
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ New plan' })).toBeInTheDocument()
+
+    // Let go away from the menu: it stays open to tap a page.
+    menu = hold()
+    under = null
+    fireEvent.pointerMove(library, { clientX: 20, clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(library, { clientX: 20, clientY: 300, pointerId: 1 })
+    expect(screen.getByRole('menu', { name: 'Library' })).toBeInTheDocument()
+    expect(menu.getAllByRole('menuitem').some((b) => b.classList.contains('hovered'))).toBe(false)
+  })
+})
+
 describe('stats', () => {
   const diary = structuredClone(seeded)
   diary.workouts[0].bodyWeight = 82
