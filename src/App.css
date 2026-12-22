@@ -191,7 +191,8 @@ button.icon {
   border: none;
   border-radius: 0.7rem;
 }
-.menu button:active {
+.menu button:active,
+.menu button.hovered {
   background: var(--glass-selected);
 }
 .menu .header-icon {
@@ -643,6 +644,7 @@ main {
   top: auto;
   --half: 5.5rem;
   width: calc(2 * var(--half));
+  min-width: 0; /* not the settings menu's */
   left: clamp(1rem + var(--half), var(--x), 100% - 1rem - var(--half));
   translate: -50% 0;
   transform-origin: bottom center;
