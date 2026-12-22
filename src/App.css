@@ -1,12 +1,20 @@
 /* Phone-first layout. Safe-area insets keep content clear of the iPhone notch
    and home indicator when installed to the home screen. */
+:root {
+  /* Where content may start. As a home screen app on iOS 26, the system blurs
+     the page down to about 43px below the status bar, even when not scrolled
+     (a fixed strip doesn't stop it with the black-translucent status bar).
+     2rem here plus the 0.75rem gap that follows clears that. Without a status
+     bar inset, as in a browser, min() makes the extra space 0. */
+  --top-clear: calc(env(safe-area-inset-top) + min(2rem, 10 * env(safe-area-inset-top)));
+}
 .app {
   max-width: 40rem;
   margin: 0 auto;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  padding: var(--top-clear) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 h1,
@@ -67,9 +75,7 @@ button.icon {
 
 /* --- header -------------------------------------------------------------- */
 /* A solid strip behind the status bar (the app draws under it), so content
-   scrolls away beneath it instead of running into the clock. iOS 26 blurs
-   the top edge of a home screen app; with a solid header there, it extends
-   that instead of blurring the page's first line. */
+   scrolls away beneath it instead of running into the clock. */
 .status-cap {
   position: fixed;
   z-index: 6;
@@ -240,7 +246,7 @@ main {
 .toast {
   position: fixed;
   z-index: 7;
-  top: calc(env(safe-area-inset-top) + 0.5rem);
+  top: calc(var(--top-clear) + 0.75rem);
   right: calc(env(safe-area-inset-right) + 0.75rem);
   max-width: min(18rem, 100% - 1.5rem);
   margin: 0;
@@ -656,7 +662,7 @@ main {
 .page-tabs {
   position: sticky;
   z-index: 4;
-  top: calc(env(safe-area-inset-top) + 0.4rem);
+  top: calc(var(--top-clear) + 0.75rem);
   margin-bottom: 0.75rem;
   display: flex;
   gap: 0.2rem;
