@@ -54,6 +54,7 @@ export interface WorkoutEntry {
 /** A recorded (or in-progress) training session. */
 export interface Workout {
   id: string
+  /** The plan tracked, or `NO_PLAN_ID` for a training day without one. */
   dayId: string
   /** Training day name at the time of the workout. */
   dayName: string

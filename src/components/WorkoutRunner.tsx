@@ -11,6 +11,7 @@ import {
   setDescription,
   updateSets,
   withFailure,
+  withoutPlan,
   type ActiveWorkout,
   type Diary,
   type Exercise,
@@ -37,7 +38,8 @@ interface WorkoutRunnerProps {
  * Tracking a training day: one exercise at a time in the plan's order, with
  * weight and reps per set, plus the user's body weight that day. Exercises can
  * be replaced, added or removed for this training day only; the plan itself
- * is never changed here.
+ * is never changed here. Without a plan it starts empty and exercises are
+ * added along the way.
  */
 export function WorkoutRunner({
   active,
@@ -51,6 +53,8 @@ export function WorkoutRunner({
   const [picking, setPicking] = useState<'replace' | 'add' | null>(null)
   const { workout, current } = active
   const entries = workout.entries
+  const planless = withoutPlan(workout)
+  const todayOnly = planless ? '' : ' (today only)'
   const entry = entries[current] as (typeof entries)[number] | undefined
   const isLast = current >= entries.length - 1
   const previous = entry ? lastEntry(diary.workouts, entry.exerciseId, workout.id) : null
@@ -215,8 +219,12 @@ export function WorkoutRunner({
         </div>
       ) : (
         <div className="empty">
-          <p className="notice">Rest day: no exercises. Add your body weight or a description, then finish.</p>
-          <button type="button" onClick={() => setPicking('add')}>
+          <p className="notice">
+            {planless
+              ? 'No exercises yet. Add the first one you do, then the next ones as you go.'
+              : 'Rest day: no exercises. Add your body weight or a description, then finish.'}
+          </p>
+          <button type="button" className={planless ? 'primary' : undefined} onClick={() => setPicking('add')}>
             + Add exercise
           </button>
         </div>
@@ -261,8 +269,8 @@ export function WorkoutRunner({
         <ExercisePicker
           title={
             picking === 'replace' && entry
-              ? `Replace ${entry.exerciseName} (today only)`
-              : 'Add exercise (today only)'
+              ? `Replace ${entry.exerciseName}${todayOnly}`
+              : `Add exercise${todayOnly}`
           }
           exercises={diary.exercises}
           excludeIds={picking === 'replace' && entry ? [entry.exerciseId] : []}

@@ -11,14 +11,17 @@ interface WorkoutMenuProps {
   /** Editing is unavailable while another training day is being tracked. */
   canEdit: boolean
   onEdit: () => void
+  /** Make a plan out of the training day; not offered when missing. */
+  onMakePlan?: () => void
   onDelete: () => void
 }
 
 /**
  * A round ⋯ button on an opened training day card. It opens a glass menu
- * above it with Edit and Delete; Delete asks once more before deleting.
+ * above it with Edit, Make a plan (if offered) and Delete, which asks once more
+ * before deleting.
  */
-export function WorkoutMenu({ label, canEdit, onEdit, onDelete }: WorkoutMenuProps) {
+export function WorkoutMenu({ label, canEdit, onEdit, onMakePlan, onDelete }: WorkoutMenuProps) {
   /** Where the open menu sits (px from the viewport's right and bottom), else null. */
   const [at, setAt] = useState<{ right: number; bottom: number } | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -27,12 +30,19 @@ export function WorkoutMenu({ label, canEdit, onEdit, onDelete }: WorkoutMenuPro
   // The menu is fixed to the viewport; scrolling would leave it behind.
   useEffect(() => {
     if (!at) return
+    // Listening on the window works wherever the focus is: it is lost when the
+    // tapped item makes way for the question.
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('scroll', close, { passive: true })
-    return () => window.removeEventListener('scroll', close)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('scroll', close)
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [at])
 
   return (
-    <div className="workout-menu" onKeyDown={(e) => e.key === 'Escape' && close()}>
+    <div className="workout-menu">
       <button
         type="button"
         className="glass-button more"
@@ -82,6 +92,22 @@ export function WorkoutMenu({ label, canEdit, onEdit, onDelete }: WorkoutMenuPro
                   </Icon>
                   Edit
                 </button>
+                {onMakePlan && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={!canEdit}
+                    onClick={() => {
+                      close()
+                      onMakePlan()
+                    }}
+                  >
+                    <Icon>
+                      <path d="M4 6h16M4 12h9M4 18h9M18 12v7M14.5 15.5h7" />
+                    </Icon>
+                    Make a plan
+                  </button>
+                )}
                 {!canEdit && <p className="menu-note">Finish the training day in progress to edit this one.</p>}
                 <button type="button" role="menuitem" className="danger-item" onClick={() => setConfirming(true)}>
                   <Icon>{TRASH}</Icon>

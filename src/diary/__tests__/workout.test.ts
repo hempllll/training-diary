@@ -12,6 +12,7 @@ import {
   replaceEntry,
   setBodyWeight,
   setDescription,
+  startWithoutPlan,
   startWorkout,
   updateSets,
   withFailure,
@@ -46,6 +47,22 @@ const start = () => startWorkout(diary.days[0], diary, NOW)
 describe('localDate', () => {
   it('uses the local calendar date', () => {
     expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
+  })
+})
+
+describe('startWithoutPlan', () => {
+  it('starts empty and marks nothing as added or replaced', () => {
+    let active = startWithoutPlan(diary, NOW)
+    expect(active.workout).toMatchObject({ dayId: 'no-plan', dayName: 'No plan', date: '2026-10-27', entries: [] })
+    active = insertEntry(active, active.current, bench, diary.workouts)
+    active = insertEntry(active, active.current, dips, diary.workouts)
+    active = replaceEntry(active, active.current, flys, diary.workouts)
+    expect(active.current).toBe(1)
+    expect(active.workout.entries.map((e) => e.exerciseId)).toEqual(['bench', 'flys'])
+    for (const entry of active.workout.entries) {
+      expect(entry).not.toHaveProperty('extra')
+      expect(entry).not.toHaveProperty('replaces')
+    }
   })
 })
 
