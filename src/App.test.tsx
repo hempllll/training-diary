@@ -202,10 +202,92 @@ describe('header', () => {
     expect(screen.getByRole('button', { name: 'Finish' })).toBeInTheDocument()
   })
 
-  it('has + create the first plan when there is none', async () => {
+  it('has + offer tracking without a plan when there are no plans yet', async () => {
     const { user } = await renderApp({ exercises: [], days: [], workouts: [] })
-    await user.click(screen.getByRole('button', { name: 'New plan' }))
-    expect(screen.getByPlaceholderText('e.g. Push, or Rest day')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Track a training day' }))
+    await user.click(screen.getByRole('button', { name: /Without a plan/ }))
+    expect(screen.getByText(/No exercises yet/)).toBeInTheDocument()
+  })
+})
+
+describe('tracking without a plan', () => {
+  type User = ReturnType<typeof userEvent.setup>
+  async function addExercise(user: User, name: string) {
+    await user.click(screen.getByRole('button', { name: '+ Add exercise' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Add exercise' })).getByRole('button', { name }))
+  }
+  /** Track Barbell row, a new exercise and Barbell row again, and finish. */
+  async function trackWithoutPlan(user: User) {
+    await user.click(screen.getByRole('button', { name: 'Track a training day' }))
+    await user.click(screen.getByRole('button', { name: /Without a plan/ }))
+    await addExercise(user, 'Barbell row')
+    expect(screen.getByLabelText('Set 1 weight (kg)')).toHaveValue('50') // from last time
+    await user.click(screen.getByRole('button', { name: '+ Add exercise' }))
+    await user.type(screen.getByLabelText('Search or type a new exercise'), 'Dips')
+    await user.click(screen.getByRole('button', { name: '+ Create “Dips”' }))
+    expect(screen.queryByText('added for today')).not.toBeInTheDocument()
+    await addExercise(user, 'Barbell row')
+    await user.click(screen.getByRole('button', { name: 'Finish' }))
+  }
+  const offer = () => screen.queryByRole('dialog', { name: 'Make a plan from this training?' })
+
+  it('makes a plan out of the finished training day', async () => {
+    const { user, repo } = await renderApp()
+    await trackWithoutPlan(user)
+    expect(screen.getByText('Saved training day (Tue 27 Oct).')).toBeInTheDocument()
+    // Saved already, whatever is answered.
+    expect((await repo.load()).workouts.at(-1)).toMatchObject({ dayId: 'no-plan', dayName: 'No plan' })
+
+    await user.click(within(offer()!).getByRole('button', { name: 'Make a plan' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('Enter a name.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Name'), 'Back')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(workoutCards()).toEqual(['Back', 'Pull', 'Push'])
+    const stored = await repo.load()
+    const plan = stored.days.at(-1)!
+    const dips = stored.exercises.find((e) => e.name === 'Dips')!
+    expect(plan).toMatchObject({ name: 'Back', exerciseIds: ['row', dips.id] })
+    expect(stored.workouts).toHaveLength(3)
+    expect(stored.workouts.at(-1)).toMatchObject({ dayId: plan.id, dayName: 'Back' })
+    expect(stored.workouts.at(-1)!.entries).toHaveLength(3)
+  })
+
+  it('can make the plan later from the ⋯ menu, and cancelling changes nothing', async () => {
+    const { user, repo } = await renderApp()
+    await trackWithoutPlan(user)
+    await user.click(within(offer()!).getByRole('button', { name: 'Not now' }))
+    expect(offer()).not.toBeInTheDocument()
+    const filters = screen.getByRole('group', { name: 'Show plans' })
+    await user.click(within(filters).getByRole('button', { name: 'No plan' }))
+    expect(workoutCards()).toEqual(['No plan'])
+
+    const before = await repo.load()
+    let menu = await cardMenu(user, 'No plan, Tue 27 Oct')
+    await user.click(menu.getByRole('menuitem', { name: 'Make a plan' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await repo.load()).toEqual(before)
+
+    menu = await cardMenu(user, 'No plan, Tue 27 Oct')
+    await user.click(menu.getByRole('menuitem', { name: 'Make a plan' }))
+    await user.type(screen.getByLabelText('Name'), 'Back')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(workoutCards()).toEqual(['Back', 'Pull', 'Push']) // the filter is cleared
+    menu = await cardMenu(user, 'Back, Tue 27 Oct')
+    expect(menu.queryByRole('menuitem', { name: 'Make a plan' })).not.toBeInTheDocument()
+  })
+
+  it('doesn’t ask when nothing was trained, or after editing', async () => {
+    const { user } = await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Track a training day' }))
+    await user.click(screen.getByRole('button', { name: /Without a plan/ }))
+    await user.click(screen.getByRole('button', { name: 'Finish' }))
+    expect(offer()).not.toBeInTheDocument()
+    await user.click((await cardMenu(user, 'No plan, Tue 27 Oct')).getByRole('menuitem', { name: 'Edit' }))
+    await addExercise(user, 'Barbell row')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(offer()).not.toBeInTheDocument()
   })
 })
 

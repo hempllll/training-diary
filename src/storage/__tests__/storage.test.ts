@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ActiveWorkout, Diary } from '../../diary'
+import { NO_PLAN_ID, NO_PLAN_NAME, type ActiveWorkout, type Diary } from '../../diary'
 import { fakeStorage } from '../../test/fakeStorage'
 import { exportDiary, FORMAT_VERSION, LocalStorageDiaryRepository, parseDiary } from '..'
 
@@ -30,6 +30,11 @@ describe('export / import', () => {
     const text = exportDiary(diary)
     expect(JSON.parse(text)).toMatchObject({ format: 'training-diary/diary', version: FORMAT_VERSION })
     expect(parseDiary(text)).toEqual(diary)
+  })
+
+  it('round-trips a workout without a plan', () => {
+    const free = { ...diary, workouts: [{ ...diary.workouts[0], dayId: NO_PLAN_ID, dayName: NO_PLAN_NAME }] }
+    expect(parseDiary(exportDiary(free))).toEqual(free)
   })
 
   it.each([

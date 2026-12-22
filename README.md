@@ -92,7 +92,12 @@ At the top are the **settings gear** (left) and the **+** button (right).
 ### Tracking a training day
 
 - Tap **+** (from any tab) and choose a plan. If a training day is in progress,
-  **+** resumes it instead; if you have no plans yet, it creates the first one.
+  **+** resumes it instead.
+- **Without a plan:** choose this instead of a plan to start empty and add exercises
+  as you do them. When you finish, the app offers to **make a plan** out of the
+  training: name it, adjust the exercises and save. The training day then belongs to
+  the new plan. You can also do that later from its **⋯** menu; until then it is
+  listed under *No plan*.
 - The exercises come one after the other in the plan's order. Each set has a weight
   (kg) and reps, **pre-filled with what you did last time**, which is also shown
   above the sets. Add or remove sets as needed. Weights accept a decimal comma

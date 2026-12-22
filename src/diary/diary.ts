@@ -7,6 +7,16 @@ import type { Diary, Exercise, TrainingDay, Workout } from './types'
 
 export const emptyDiary = (): Diary => ({ exercises: [], days: [], workouts: [] })
 
+/**
+ * The `dayId` and `dayName` of workouts tracked without a plan. Sharing one id
+ * groups them like a plan in the home filter and the plan stats.
+ */
+export const NO_PLAN_ID = 'no-plan'
+export const NO_PLAN_NAME = 'No plan'
+
+/** Whether a workout is tracked without a plan. */
+export const withoutPlan = (workout: Workout): boolean => workout.dayId === NO_PLAN_ID
+
 export const newId = (): string => crypto.randomUUID()
 
 /**
@@ -66,6 +76,26 @@ export function sortedExercises(exercises: Exercise[]): Exercise[] {
 
 export function saveDay(diary: Diary, day: TrainingDay): Diary {
   return { ...diary, days: upsert(diary.days, { ...day, name: day.name.trim() }) }
+}
+
+/**
+ * The exercise ids for a plan made out of a workout: in the order done, each
+ * once, leaving out exercises deleted since.
+ */
+export function planExerciseIds(workout: Workout, exercises: Exercise[]): string[] {
+  const known = new Set(exercises.map((e) => e.id))
+  return [...new Set(workout.entries.map((e) => e.exerciseId))].filter((id) => known.has(id))
+}
+
+/** Save a plan made out of a workout, which from then on counts as that plan's. */
+export function savePlanFromWorkout(diary: Diary, day: TrainingDay, workoutId: string): Diary {
+  const saved = saveDay(diary, day)
+  return {
+    ...saved,
+    workouts: saved.workouts.map((w) =>
+      w.id === workoutId ? { ...w, dayId: day.id, dayName: day.name.trim() } : w,
+    ),
+  }
 }
 
 /** Delete a training day. Its recorded workouts stay (with the name snapshot). */

@@ -4,6 +4,7 @@ import { AppHeader } from './components/AppHeader'
 import { BackupDialog } from './components/BackupDialog'
 import { DayEditor } from './components/DayEditor'
 import { DaysScreen } from './components/DaysScreen'
+import { Dialog } from './components/Dialog'
 import { ExerciseStatsScreen } from './components/ExerciseStatsScreen'
 import { ExercisesScreen } from './components/ExercisesScreen'
 import { ExerciseView } from './components/ExerciseView'
@@ -25,10 +26,15 @@ import {
   finishWorkout,
   localDate,
   newId,
+  planExerciseIds,
   saveDay,
   saveExercise,
+  savePlanFromWorkout,
   saveWorkout,
+  startWithoutPlan,
   startWorkout,
+  withoutPlan,
+  type ActiveWorkout,
   type Exercise,
   type RepRange,
   type Span,
@@ -52,8 +58,11 @@ type View =
   | { name: 'exercises' }
   | { name: 'exercise'; id: string }
   | { name: 'days' }
-  /** `back` is where Save and Cancel return to. */
-  | { name: 'day'; id: string | null; back: View }
+  /**
+   * `back` is where Save and Cancel return to. A new plan can be made out of
+   * the tracked training day `fromWorkout`.
+   */
+  | { name: 'day'; id: string | null; back: View; fromWorkout?: string }
   | { name: 'exercise-stats' }
   | { name: 'plan-stats' }
   | { name: 'weight-stats' }
@@ -146,6 +155,8 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [backupOpen, setBackupOpen] = useState(false)
   const [choosing, setChoosing] = useState(false)
+  /** The training day just finished without a plan, while asking to make one of it. */
+  const [planOffer, setPlanOffer] = useState<string | null>(null)
   // Choices on the Stats pages, kept while moving around the app.
   const [stats, setStats] = useState({
     exerciseId: null as string | null,
@@ -204,31 +215,40 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
 
   // --- workouts ------------------------------------------------------------
 
-  function handleStart(dayId: string) {
-    const day = diary?.days.find((d) => d.id === dayId)
-    if (!day || !diary) return
+  function track(started: ActiveWorkout) {
     setChoosing(false)
-    void setActive(startWorkout(day, diary, now()))
+    void setActive(started)
     navigate({ name: 'run' })
   }
 
+  function handleStart(dayId: string) {
+    const day = diary?.days.find((d) => d.id === dayId)
+    if (day && diary) track(startWorkout(day, diary, now()))
+  }
+
   // The header's + tracks a training day: it resumes the one in progress, or
-  // asks for a plan first when there is none yet.
+  // asks which plan to track (or none).
   const add = active
     ? { label: 'Resume training day', run: () => navigate({ name: 'run' }) }
-    : diary.days.length === 0
-      ? { label: 'New plan', run: () => navigate({ name: 'day', id: null, back: view }) }
-      : { label: 'Track a training day', run: () => setChoosing(true) }
+    : { label: 'Track a training day', run: () => setChoosing(true) }
 
   function handleFinish() {
-    if (!active) return
+    if (!active || !diary) return
     const workout = finishWorkout(active)
     void update((d) => saveWorkout(d, workout))
     void setActive(null)
-    notify(`Saved ${workout.dayName} (${formatDate(workout.date)}).`)
+    notify(`Saved ${withoutPlan(workout) ? 'training day' : workout.dayName} (${formatDate(workout.date)}).`)
     // Show what was just saved.
     setExpanded((cur) => new Set(cur).add(workout.id))
     navigate({ name: 'home' })
+    if (!active.editing && withoutPlan(workout) && planExerciseIds(workout, diary.exercises).length > 0) {
+      setPlanOffer(workout.id)
+    }
+  }
+
+  function makePlan(workoutId: string) {
+    setPlanOffer(null)
+    navigate({ name: 'day', id: null, back: { name: 'home' }, fromWorkout: workoutId })
   }
 
   function handleDiscard() {
@@ -239,8 +259,10 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
 
   // --- training days -------------------------------------------------------
 
-  function handleSaveDay(day: TrainingDay, back: View) {
-    void update((d) => saveDay(d, day))
+  function handleSaveDay(day: TrainingDay, back: View, fromWorkout?: string) {
+    void update((d) => (fromWorkout ? savePlanFromWorkout(d, day, fromWorkout) : saveDay(d, day)))
+    // The training day moves to the new plan; a "No plan" filter would hide it.
+    if (fromWorkout) setFilter(new Set())
     notify(`Saved ${day.name}.`)
     navigate(back)
   }
@@ -295,12 +317,14 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
     }
     if (view.name === 'day') {
       const day = view.id ? (d.days.find((x) => x.id === view.id) ?? null) : null
+      const source = d.workouts.find((w) => w.id === view.fromWorkout)
       return (
         <DayEditor
-          key={view.id ?? 'new'}
+          key={view.id ?? view.fromWorkout ?? 'new'}
           day={day}
+          initialExerciseIds={source && planExerciseIds(source, d.exercises)}
           diary={d}
-          onSave={(saved) => handleSaveDay(saved, view.back)}
+          onSave={(saved) => handleSaveDay(saved, view.back, view.fromWorkout)}
           onDelete={
             day
               ? () => {
@@ -367,6 +391,7 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
           void setActive(editWorkout(workout))
           navigate({ name: 'run' })
         }}
+        onMakePlan={makePlan}
         onDeleteWorkout={(id) => {
           void update((x) => deleteWorkout(x, id))
           setExpanded((cur) => new Set([...cur].filter((x) => x !== id)))
@@ -428,7 +453,28 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
         />
       )}
 
-      {choosing && <PlanChooser days={diary.days} onChoose={handleStart} onClose={() => setChoosing(false)} />}
+      {choosing && (
+        <PlanChooser
+          days={diary.days}
+          onChoose={handleStart}
+          onWithoutPlan={() => track(startWithoutPlan(diary, now()))}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+
+      {planOffer && (
+        <Dialog title="Make a plan from this training?" onClose={() => setPlanOffer(null)}>
+          <p>The plan starts out with today’s exercises. You can also do this later from the training day’s ⋯ menu.</p>
+          <div className="dialog-actions">
+            <button type="button" onClick={() => setPlanOffer(null)}>
+              Not now
+            </button>
+            <button type="button" className="primary" onClick={() => makePlan(planOffer)}>
+              Make a plan
+            </button>
+          </div>
+        </Dialog>
+      )}
 
       {backupOpen && (
         <BackupDialog

@@ -6,9 +6,11 @@ import {
   emptyDiary,
   moveItem,
   nameError,
+  planExerciseIds,
   recentWorkouts,
   saveDay,
   saveExercise,
+  savePlanFromWorkout,
   type Diary,
   type Workout,
 } from '..'
@@ -101,5 +103,22 @@ describe('dayFilters', () => {
       { id: 'pull', name: 'Pull' },
       { id: 'legs', name: 'LEGS' },
     ])
+  })
+})
+
+describe('making a plan out of a workout', () => {
+  const entry = (exerciseId: string) => ({ exerciseId, exerciseName: exerciseId, sets: [{ weight: 50, reps: 10 }] })
+  const free = { ...workout('free', 'no-plan', '2026-10-27'), entries: ['row', 'gone', 'bench', 'row'].map(entry) }
+
+  it('takes each exercise once, in order, without deleted ones', () => {
+    expect(planExerciseIds(free, diary.exercises)).toEqual(['row', 'bench'])
+  })
+
+  it('saves the plan and links only that workout to it', () => {
+    const other = workout('other', 'no-plan', '2026-10-26')
+    const before = { ...diary, workouts: [other, free] }
+    const after = savePlanFromWorkout(before, { id: 'back', name: ' Back ', exerciseIds: ['row'] }, 'free')
+    expect(after.days.at(-1)).toEqual({ id: 'back', name: 'Back', exerciseIds: ['row'] })
+    expect(after.workouts).toEqual([other, { ...free, dayId: 'back', dayName: 'Back' }])
   })
 })

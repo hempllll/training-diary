@@ -3,7 +3,7 @@
  * exercises, swap or add exercises for this session only, and finish.
  * Pure functions over `ActiveWorkout`, like the rest of the diary module.
  */
-import { newId, sortWorkouts } from './diary'
+import { newId, NO_PLAN_ID, NO_PLAN_NAME, sortWorkouts, withoutPlan } from './diary'
 import type {
   ActiveWorkout,
   Diary,
@@ -88,6 +88,11 @@ export function startWorkout(day: TrainingDay, diary: Diary, now: Date): ActiveW
   }
 }
 
+/** Start logging without a plan: exercises are added along the way. */
+export function startWithoutPlan(diary: Diary, now: Date): ActiveWorkout {
+  return startWorkout({ id: NO_PLAN_ID, name: NO_PLAN_NAME, exerciseIds: [] }, diary, now)
+}
+
 /** Re-open a saved workout to correct it. */
 export function editWorkout(workout: Workout): ActiveWorkout {
   return { workout: structuredClone(workout), current: 0, editing: true }
@@ -131,7 +136,8 @@ export function updateSets(active: ActiveWorkout, index: number, sets: SetEntry[
 /**
  * Swap the exercise at `index` for another one, for this workout only. The
  * entry remembers which planned exercise it stands in for; swapping a
- * replacement again still points back at the original plan.
+ * replacement again still points back at the original plan. Without a plan
+ * there is nothing to stand in for, so nothing is remembered.
  */
 export function replaceEntry(
   active: ActiveWorkout,
@@ -142,6 +148,7 @@ export function replaceEntry(
   const entries = active.workout.entries.map((old, i) => {
     if (i !== index) return old
     const entry = newEntry(exercise, workouts)
+    if (withoutPlan(active.workout)) return entry
     if (old.extra) entry.extra = true
     const original = old.replaces ?? { exerciseId: old.exerciseId, exerciseName: old.exerciseName }
     if (original.exerciseId !== exercise.id) entry.replaces = original
@@ -150,7 +157,10 @@ export function replaceEntry(
   return withEntries(active, entries, active.current)
 }
 
-/** Add an exercise right after `index` (this workout only) and show it. */
+/**
+ * Add an exercise right after `index` (this workout only) and show it. It is
+ * marked as extra, unless there is no plan it could be extra to.
+ */
 export function insertEntry(
   active: ActiveWorkout,
   index: number,
@@ -158,7 +168,8 @@ export function insertEntry(
   workouts: Workout[],
 ): ActiveWorkout {
   const entries = [...active.workout.entries]
-  entries.splice(index + 1, 0, { ...newEntry(exercise, workouts), extra: true })
+  const entry = newEntry(exercise, workouts)
+  entries.splice(index + 1, 0, withoutPlan(active.workout) ? entry : { ...entry, extra: true })
   return withEntries(active, entries, index + 1)
 }
 

@@ -6,6 +6,8 @@ import { ExercisePicker } from './ExercisePicker'
 interface DayEditorProps {
   /** null = create a new plan. */
   day: TrainingDay | null
+  /** Exercises a new plan starts out with, e.g. those of a tracked training day. */
+  initialExerciseIds?: string[]
   diary: Diary
   onSave: (day: TrainingDay) => void
   onDelete?: () => void
@@ -18,9 +20,9 @@ interface DayEditorProps {
  * Edit a plan's name and its ordered exercise list. Changes are a draft until
  * Save, so Cancel leaves the stored plan untouched.
  */
-export function DayEditor({ day, diary, onSave, onDelete, onCancel, createExercise }: DayEditorProps) {
+export function DayEditor({ day, initialExerciseIds = [], diary, onSave, onDelete, onCancel, createExercise }: DayEditorProps) {
   const [name, setName] = useState(day?.name ?? '')
-  const [exerciseIds, setExerciseIds] = useState(day?.exerciseIds ?? [])
+  const [exerciseIds, setExerciseIds] = useState(day?.exerciseIds ?? initialExerciseIds)
   const [picking, setPicking] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
 

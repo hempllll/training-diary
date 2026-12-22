@@ -1,5 +1,5 @@
 import { useState, type AnimationEvent } from 'react'
-import { dayFilters, recentWorkouts, type ActiveWorkout, type Diary } from '../diary'
+import { dayFilters, planExerciseIds, recentWorkouts, withoutPlan, type ActiveWorkout, type Diary } from '../diary'
 import { formatDate, formatKg, setGroups } from '../ui/format'
 import { WorkoutMenu } from './WorkoutMenu'
 
@@ -14,6 +14,8 @@ interface HomeScreenProps {
   onExpandedChange: (expanded: Set<string>) => void
   onResume: () => void
   onEditWorkout: (id: string) => void
+  /** Make a plan out of a training day tracked without one. */
+  onMakePlan: (id: string) => void
   onDeleteWorkout: (id: string) => void
   onCreateDay: () => void
 }
@@ -25,7 +27,8 @@ const animates = () => window.matchMedia?.('(prefers-reduced-motion: no-preferen
  * Tracked training days, newest first, with a filter by plan (a new one is
  * tracked with the header's + button). Each card shows the plan, date and body
  * weight; tapping it opens it up (smoothly, several at once) to show the
- * description and exercises, with a ⋯ menu to edit or delete the day.
+ * description and exercises, with a ⋯ menu to edit or delete the day,
+ * or make a plan out of one tracked without.
  */
 export function HomeScreen({
   diary,
@@ -36,6 +39,7 @@ export function HomeScreen({
   onExpandedChange,
   onResume,
   onEditWorkout,
+  onMakePlan,
   onDeleteWorkout,
   onCreateDay,
 }: HomeScreenProps) {
@@ -74,7 +78,10 @@ export function HomeScreen({
       ) : (
         diary.days.length === 0 && (
           <div className="empty">
-            <p className="notice">Create a plan (e.g. Push, Pull, Legs) to track your first training day.</p>
+            <p className="notice">
+              Create a plan (e.g. Push, Pull, Legs), or tap + to track a training day without one and make a plan out
+              of it afterwards.
+            </p>
             <button type="button" className="primary" onClick={onCreateDay}>
               + New plan
             </button>
@@ -160,6 +167,11 @@ export function HomeScreen({
                           label={`${w.dayName}, ${formatDate(w.date)}`}
                           canEdit={!active}
                           onEdit={() => onEditWorkout(w.id)}
+                          onMakePlan={
+                            withoutPlan(w) && planExerciseIds(w, diary.exercises).length > 0
+                              ? () => onMakePlan(w.id)
+                              : undefined
+                          }
                           onDelete={() => onDeleteWorkout(w.id)}
                         />
                       </div>

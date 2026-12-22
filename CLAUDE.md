@@ -1,6 +1,6 @@
 # training-diary
 
-Gym training diary PWA for personal use. The user creates exercises (with an optional description, e.g. machine settings) and plans (an ordered list of exercises, e.g. Push / Pull / Legs; a plan without exercises is a rest day), then tracks training days: pick a plan on the home screen and enter weight and reps per set for each exercise in order, plus their body weight and a description of the day (both optional). While tracking, an exercise can be replaced or added for that day only (machine taken, broken, …). The home screen lists tracked training days newest first, filterable by plan; the Library tab holds exercises and plans; the Stats tab shows progress per exercise (weight for a rep range), how often each plan is done, and body weight with its 7-day average.
+Gym training diary PWA for personal use. The user creates exercises (with an optional description, e.g. machine settings) and plans (an ordered list of exercises, e.g. Push / Pull / Legs; a plan without exercises is a rest day), then tracks training days: pick a plan on the home screen and enter weight and reps per set for each exercise in order, plus their body weight and a description of the day (both optional). A day can also be tracked without a plan and turned into one afterwards. While tracking, an exercise can be replaced or added for that day only (machine taken, broken, …). The home screen lists tracked training days newest first, filterable by plan; the Library tab holds exercises and plans; the Stats tab shows progress per exercise (weight for a rep range), how often each plan is done, and body weight with its 7-day average.
 
 **Naming:** the UI says "plan" for what the code calls `TrainingDay`, and "training day" for a tracked `Workout`. The code keeps its original names.
 
@@ -20,6 +20,7 @@ Gym training diary PWA for personal use. The user creates exercises (with an opt
 - Stored data that can't be read is never replaced with an empty diary: the app shows an error screen and saves nothing. Unknown fields are kept when saving. The first time data from an older version is loaded, the original is copied to `training-diary.backup.v<N>`.
 - Data stays plain JSON. Workouts store name snapshots (`dayName`, `exerciseName`) so history survives renames and deletes; deleting an exercise removes it from training days but never from past workouts.
 - Changes made during a workout never modify the training day.
+- A workout without a plan has the reserved `dayId` `NO_PLAN_ID` (`diary.ts`), so filter and stats group these like a plan. Making a plan out of one links the workout to it (`savePlanFromWorkout`).
 - The workout in progress is persisted separately (`training-diary.active`), so closing the app mid-workout loses nothing.
 - Units: kg; dates are local `YYYY-MM-DD` strings. Number inputs accept a decimal comma.
 - Motion is CSS only (page entry animation keyed per navigation in `App.tsx`, tab bar in `NavBar.tsx`/`App.css`, home cards unfolding via an animated grid row in `HomeScreen.tsx`/`App.css`) and switched off under `prefers-reduced-motion`.
