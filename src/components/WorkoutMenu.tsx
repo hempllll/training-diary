@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { GlassMenu } from './GlassMenu'
 import { Icon } from './Icon'
 
 const TRASH = (
@@ -17,107 +18,84 @@ interface WorkoutMenuProps {
 }
 
 /**
- * A round ⋯ button on an opened training day card. It opens a glass menu
- * above it with Edit, Make a plan (if offered) and Delete, which asks once more
- * before deleting.
+ * A round ⋯ button on an opened training day card. It turns into a menu with
+ * Edit, Make a plan (if offered) and Delete, which asks once more before
+ * deleting.
  */
-export function WorkoutMenu({ label, canEdit, onEdit, onMakePlan, onDelete }: WorkoutMenuProps) {
-  /** Where the open menu sits (px from the viewport's right and bottom), else null. */
-  const [at, setAt] = useState<{ right: number; bottom: number } | null>(null)
-  const [confirming, setConfirming] = useState(false)
-  const close = () => setAt(null)
-
-  // The menu is fixed to the viewport; scrolling would leave it behind.
-  useEffect(() => {
-    if (!at) return
-    // Listening on the window works wherever the focus is: it is lost when the
-    // tapped item makes way for the question.
-    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    window.addEventListener('scroll', close, { passive: true })
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('scroll', close)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [at])
-
+export function WorkoutMenu(props: WorkoutMenuProps) {
   return (
     <div className="workout-menu">
+      <GlassMenu
+        label={`More for ${props.label}`}
+        icon={
+          <Icon>
+            <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3} />
+          </Icon>
+        }
+        buttonClass="more"
+        title={props.label}
+        role="menu"
+        side="right"
+        floating
+      >
+        {(close) => <Actions {...props} close={close} />}
+      </GlassMenu>
+    </div>
+  )
+}
+
+function Actions({ canEdit, onEdit, onMakePlan, onDelete, close }: WorkoutMenuProps & { close: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  return confirming ? (
+    <>
+      <p className="menu-note">Delete this training day?</p>
+      <button type="button" role="menuitem" className="glass-item danger-item" onClick={onDelete}>
+        <Icon>{TRASH}</Icon>
+        Delete
+      </button>
+      <button type="button" role="menuitem" className="glass-item" onClick={() => setConfirming(false)}>
+        Cancel
+      </button>
+    </>
+  ) : (
+    <>
       <button
         type="button"
-        className="glass-button more"
-        aria-label={`More for ${label}`}
-        aria-haspopup="menu"
-        aria-expanded={at !== null}
-        onClick={(e) => {
-          const box = e.currentTarget.getBoundingClientRect()
-          setConfirming(false)
-          setAt({ right: window.innerWidth - box.right, bottom: window.innerHeight - box.top + 6 })
+        role="menuitem"
+        className="glass-item"
+        disabled={!canEdit}
+        onClick={() => {
+          close()
+          onEdit()
         }}
       >
         <Icon>
-          <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3} />
+          <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
         </Icon>
+        Edit
       </button>
-
-      {at && (
-        <>
-          {/* Catches a tap anywhere else, which closes the menu. */}
-          <div className="menu-backdrop" onClick={close} />
-          <div className="menu day-menu" role="menu" aria-label={label} style={at}>
-            {confirming ? (
-              <>
-                <p className="menu-note">Delete this training day?</p>
-                <button type="button" role="menuitem" className="danger-item" onClick={onDelete}>
-                  <Icon>{TRASH}</Icon>
-                  Delete
-                </button>
-                <button type="button" role="menuitem" onClick={() => setConfirming(false)}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!canEdit}
-                  onClick={() => {
-                    close()
-                    onEdit()
-                  }}
-                >
-                  <Icon>
-                    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
-                  </Icon>
-                  Edit
-                </button>
-                {onMakePlan && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={!canEdit}
-                    onClick={() => {
-                      close()
-                      onMakePlan()
-                    }}
-                  >
-                    <Icon>
-                      <path d="M4 6h16M4 12h9M4 18h9M18 12v7M14.5 15.5h7" />
-                    </Icon>
-                    Make a plan
-                  </button>
-                )}
-                {!canEdit && <p className="menu-note">Finish the training day in progress to edit this one.</p>}
-                <button type="button" role="menuitem" className="danger-item" onClick={() => setConfirming(true)}>
-                  <Icon>{TRASH}</Icon>
-                  Delete…
-                </button>
-              </>
-            )}
-          </div>
-        </>
+      {onMakePlan && (
+        <button
+          type="button"
+          role="menuitem"
+          className="glass-item"
+          disabled={!canEdit}
+          onClick={() => {
+            close()
+            onMakePlan()
+          }}
+        >
+          <Icon>
+            <path d="M4 6h16M4 12h9M4 18h9M18 12v7M14.5 15.5h7" />
+          </Icon>
+          Make a plan
+        </button>
       )}
-    </div>
+      {!canEdit && <p className="menu-note">Finish the training day in progress to edit this one.</p>}
+      <button type="button" role="menuitem" className="glass-item danger-item" onClick={() => setConfirming(true)}>
+        <Icon>{TRASH}</Icon>
+        Delete…
+      </button>
+    </>
   )
 }

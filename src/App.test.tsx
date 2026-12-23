@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App, { TOAST_MS } from './App'
@@ -214,9 +214,32 @@ describe('header', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
     await user.click(gear)
-    await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Backup' }))
+    await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Backup/ }))
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Backup' })).toBeInTheDocument()
+  })
+
+  it('turns + into the choice of plans, and back again', async () => {
+    const { user } = await renderApp()
+    const plus = screen.getByRole('button', { name: 'Track a training day' })
+    await user.click(plus)
+    expect(screen.getByRole('dialog', { name: 'Which plan?' })).toBeInTheDocument()
+    // Closing and opening again before the panel has shrunk away.
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(plus).toHaveAttribute('aria-expanded', 'false')
+    await user.click(plus)
+    expect(screen.getByRole('dialog', { name: 'Which plan?' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByText('Which plan?')).not.toBeInTheDocument())
+  })
+
+  it('keeps a header button lit for a moment after a quick tap', async () => {
+    const { user } = await renderApp()
+    const gear = screen.getByRole('button', { name: 'Settings' })
+    await user.click(gear)
+    expect(gear).toHaveClass('pressed')
+    await waitFor(() => expect(gear).not.toHaveClass('pressed'))
   })
 
   it('has + track a training day from any tab, or resume the one in progress', async () => {
@@ -226,6 +249,7 @@ describe('header', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Pull/ }))
     await user.click(screen.getByRole('button', { name: 'Leave' }))
     await user.click(screen.getByRole('button', { name: 'Resume training day' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Resume training day/ }))
     expect(screen.getByRole('button', { name: 'Finish' })).toBeInTheDocument()
   })
 
@@ -384,12 +408,45 @@ describe('tracking a training day', () => {
     await user.keyboard('{Escape}')
 
     expect(await repo.loadActive()).toMatchObject({ workout: { dayName: 'Pull' } })
-    await user.click(screen.getByRole('button', { name: 'Resume: Pull' }))
+    await user.click(screen.getByRole('button', { name: 'Resume training day' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Pull/ }))
     await user.click(screen.getByRole('button', { name: 'Discard training day' }))
     await user.click(screen.getByRole('button', { name: 'Discard' }))
     expect(screen.getByRole('button', { name: 'Track a training day' })).toBeInTheDocument()
     expect(await repo.loadActive()).toBeNull()
     expect((await repo.load()).workouts).toHaveLength(2)
+  })
+
+  it('tracks a new day instead of the one being edited, once a plan is chosen', async () => {
+    const { user, repo } = await renderApp()
+    await expandCard(user, /^Push/)
+    await user.click((await cardMenu(user, 'Push, Tue 20 Oct')).getByRole('menuitem', { name: 'Edit' }))
+    await user.type(screen.getByLabelText(/Body weight/), '80')
+    await user.click(screen.getByRole('button', { name: 'Leave' }))
+    const before = (await repo.load()).workouts
+
+    await user.click(screen.getByRole('button', { name: 'Resume editing' }))
+    await user.click(screen.getByRole('button', { name: /Track a new day/ }))
+    expect(screen.getByText('Discards your changes to Push, Tue 20 Oct.')).toBeInTheDocument()
+    // Backing out here keeps the edit.
+    await user.keyboard('{Escape}')
+    expect(await repo.loadActive()).toMatchObject({ editing: true })
+
+    await user.click(screen.getByRole('button', { name: 'Resume editing' }))
+    await user.click(screen.getByRole('button', { name: /Track a new day/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Pull/ }))
+    expect(await repo.loadActive()).toMatchObject({ workout: { dayName: 'Pull' } })
+    expect((await repo.loadActive())?.editing).toBeUndefined()
+    expect((await repo.load()).workouts).toEqual(before)
+  })
+
+  it('has nothing to resume after leaving an edit without changes', async () => {
+    const { user, repo } = await renderApp()
+    await expandCard(user, /^Push/)
+    await user.click((await cardMenu(user, 'Push, Tue 20 Oct')).getByRole('menuitem', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(screen.getByRole('button', { name: 'Track a training day' })).toBeInTheDocument()
+    expect(await repo.loadActive()).toBeNull()
   })
 
   it('edits a saved workout in place', async () => {
@@ -571,7 +628,7 @@ describe('data stored by an earlier version', () => {
     const user = await renderWithStorage(storage)
 
     await screen.findByRole('heading', { name: 'Training Diary' })
-    expect(screen.getByRole('button', { name: 'Resume: Push' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resume training day' })).toBeInTheDocument()
     expect(screen.getAllByText(/^(Push|Pull|Legs)$/).map((e) => e.textContent)).toEqual([
       'Pull', 'Legs', 'Push', // tracked training days, newest first
     ])
