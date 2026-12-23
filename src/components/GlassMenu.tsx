@@ -13,8 +13,8 @@ interface GlassMenuProps {
   icon: ReactNode
   /** Extra classes for the button, e.g. `pill`. */
   buttonClass?: string
-  /** `accent` fills the button with the accent colour. */
-  tone?: 'accent'
+  /** `accent` fills the button with the accent colour, `tint` only tints its glass and icon. */
+  tone?: 'accent' | 'tint'
   /** Names the panel, and is its heading unless `heading` is off. */
   title: string
   heading?: boolean

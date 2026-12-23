@@ -234,6 +234,15 @@ button.icon {
   background: var(--accent);
   color: var(--on-accent);
 }
+/* The +: the main action stands out in blue glass. */
+.glass-menu[data-tone='tint'] .glass-button,
+.glass-menu[data-tone='tint'] .glass-panel:not(.open) {
+  --glass-edge: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--glass));
+}
+.glass-menu[data-tone='tint'] :is(.glass-button, .glass-panel-icon) {
+  color: var(--accent);
+}
 .header-icon {
   display: block;
   width: 1.4rem;
