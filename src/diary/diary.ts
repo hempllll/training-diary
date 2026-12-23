@@ -131,15 +131,6 @@ export function sortWorkouts(workouts: Workout[]): Workout[] {
 }
 
 /**
- * Workouts newest first, keeping only those of the given training days.
- * An empty filter means "all days".
- */
-export function recentWorkouts(workouts: Workout[], dayIds: ReadonlySet<string>): Workout[] {
-  const shown = dayIds.size === 0 ? workouts : workouts.filter((w) => dayIds.has(w.dayId))
-  return sortWorkouts(shown)
-}
-
-/**
  * The training days to offer as home-screen filters: every current day, plus
  * days that were deleted but still have workouts (under their last-used name).
  */

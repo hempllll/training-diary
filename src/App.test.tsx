@@ -71,6 +71,11 @@ const workoutCards = () => [...document.querySelectorAll('.card-toggle .row-titl
 /** Open a home card by its plan name, e.g. /^Pull/. */
 const expandCard = (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
   user.click(screen.getByRole('button', { name, expanded: false }))
+/** Open the home screen's filter menu. */
+async function filterMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /^Filter/ }))
+  return within(screen.getByRole('dialog', { name: 'Filter training days' }))
+}
 /** Open the ⋯ menu of an opened card, e.g. 'Pull, Thu 22 Oct'. */
 async function cardMenu(user: ReturnType<typeof userEvent.setup>, label: string) {
   await user.click(screen.getByRole('button', { name: `More for ${label}` }))
@@ -78,7 +83,7 @@ async function cardMenu(user: ReturnType<typeof userEvent.setup>, label: string)
 }
 
 describe('home screen', () => {
-  it('lists workouts newest first and filters by training day', async () => {
+  it('lists workouts newest first and opens them up', async () => {
     const { user } = await renderApp()
     expect(workoutCards()).toEqual(['Pull', 'Push'])
     // Cards show plan and date; the exercises appear when one is opened.
@@ -92,13 +97,35 @@ describe('home screen', () => {
     expect(screen.queryByText('Bench press')).not.toBeInTheDocument()
     expect(screen.getByText('Barbell row')).toBeInTheDocument()
 
-    const filters = screen.getByRole('group', { name: 'Show plans' })
-    await user.click(within(filters).getByRole('button', { name: 'Push' }))
+  })
+
+  it('filters by plan, period and exercise from the filter menu', async () => {
+    const { user } = await renderApp()
+    let menu = await filterMenu(user)
+    expect(menu.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
+    await user.click(menu.getByRole('button', { name: 'Push' }))
     expect(workoutCards()).toEqual(['Push'])
-    await user.click(within(filters).getByRole('button', { name: 'Pull' }))
+    await user.click(menu.getByRole('button', { name: 'Pull' }))
     expect(workoutCards()).toEqual(['Pull', 'Push'])
-    await user.click(within(filters).getByRole('button', { name: 'All' }))
-    expect(within(filters).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(menu.getByRole('button', { name: '4 weeks' }))
+    await user.selectOptions(menu.getByLabelText('Exercise'), 'Barbell row')
+    expect(workoutCards()).toEqual(['Pull'])
+    await user.click(menu.getByRole('button', { name: 'Show 1 day' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Push, Pull, 4 weeks, Barbell row')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Clear filter' }))
+    expect(workoutCards()).toEqual(['Pull', 'Push'])
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+
+    menu = await filterMenu(user)
+    await user.selectOptions(menu.getByLabelText('Exercise'), 'Incline press')
+    expect(menu.getByRole('button', { name: 'No matching days' })).toBeInTheDocument()
+    expect(screen.getByText('No training days match the filter.')).toBeInTheDocument()
+    await user.click(menu.getByRole('button', { name: 'Reset' }))
+    expect(workoutCards()).toEqual(['Pull', 'Push'])
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('deletes a training day from its ⋯ menu, after asking', async () => {
@@ -259,8 +286,9 @@ describe('tracking without a plan', () => {
     await trackWithoutPlan(user)
     await user.click(within(offer()!).getByRole('button', { name: 'Not now' }))
     expect(offer()).not.toBeInTheDocument()
-    const filters = screen.getByRole('group', { name: 'Show plans' })
-    await user.click(within(filters).getByRole('button', { name: 'No plan' }))
+    const filters = await filterMenu(user)
+    await user.click(filters.getByRole('button', { name: 'No plan' }))
+    await user.keyboard('{Escape}')
     expect(workoutCards()).toEqual(['No plan'])
 
     const before = await repo.load()
@@ -516,7 +544,6 @@ describe('data stored by an earlier version', () => {
     await screen.findByRole('heading', { name: 'Training Diary' })
     expect(screen.getByRole('button', { name: 'Resume: Push' })).toBeInTheDocument()
     expect(screen.getAllByText(/^(Push|Pull|Legs)$/).map((e) => e.textContent)).toEqual([
-      'Push', 'Pull', 'Legs', // filter chips
       'Pull', 'Legs', 'Push', // tracked training days, newest first
     ])
 

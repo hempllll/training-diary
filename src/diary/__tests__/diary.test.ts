@@ -7,7 +7,6 @@ import {
   moveItem,
   nameError,
   planExerciseIds,
-  recentWorkouts,
   saveDay,
   saveExercise,
   savePlanFromWorkout,
@@ -82,17 +81,6 @@ describe('moveItem', () => {
     expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
     expect(moveItem(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
     expect(moveItem(['a', 'b', 'c'], 2, 9)).toEqual(['a', 'b', 'c'])
-  })
-})
-
-describe('recentWorkouts', () => {
-  it('sorts newest first, later start first on the same date', () => {
-    expect(recentWorkouts(diary.workouts, new Set()).map((w) => w.id)).toEqual(['w3', 'w2', 'w1', 'w4'])
-  })
-
-  it('keeps only the chosen training days', () => {
-    expect(recentWorkouts(diary.workouts, new Set(['push'])).map((w) => w.id)).toEqual(['w3', 'w1'])
-    expect(recentWorkouts(diary.workouts, new Set(['pull', 'legs'])).map((w) => w.id)).toEqual(['w2', 'w4'])
   })
 })
 

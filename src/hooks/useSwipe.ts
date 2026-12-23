@@ -6,7 +6,7 @@ const MIN_DISTANCE = 60
 const MAX_DURATION = 600
 
 /** Touches here belong to the control, not to the page. */
-const OWN_GESTURES = 'input, textarea, select, .backdrop, .tab-bar'
+const OWN_GESTURES = 'input, textarea, select, .backdrop, .tab-bar, .filter-menu, .menu-backdrop'
 
 /** Whether a touch starts inside something that scrolls sideways itself. */
 function inSidewaysScroller(el: Element | null): boolean {
@@ -19,8 +19,8 @@ function inSidewaysScroller(el: Element | null): boolean {
 /**
  * Touch handlers that report a sideways swipe across the element: 1 for a
  * swipe to the left (on to the next page), -1 for one to the right. Vertical
- * scrolling is left alone, as are swipes that start in a field, a dialog or
- * a sideways scroller.
+ * scrolling is left alone, as are swipes that start in a field, a dialog, a
+ * menu or a sideways scroller.
  */
 export function useSwipe(onSwipe: (step: 1 | -1) => void) {
   const start = useRef<{ x: number; y: number; time: number } | null>(null)
