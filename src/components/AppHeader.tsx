@@ -70,7 +70,15 @@ export function AppHeader({ active, onResume, chooser, onBackup }: AppHeaderProp
           {() => <ResumeMenu active={active} onResume={onResume} chooser={chooser} />}
         </GlassMenu>
       ) : (
-        <GlassMenu key="add" label="Track a training day" icon={PLUS} title="Which plan?" role="dialog" side="right">
+        <GlassMenu
+          key="add"
+          label="Track a training day"
+          icon={PLUS}
+          tone="tint"
+          title="Which plan?"
+          role="dialog"
+          side="right"
+        >
           {() => chooser}
         </GlassMenu>
       )}
