@@ -9,12 +9,17 @@
   --top-clear: calc(env(safe-area-inset-top) + min(2rem, 10 * env(safe-area-inset-top)));
 }
 .app {
+  --header-height: 0rem;
   max-width: 40rem;
   margin: 0 auto;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: var(--top-clear) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.app.has-tab-bar {
+  --header-height: 3.95rem; /* .app-header: gap, buttons and bottom padding */
 }
 
 h1,
@@ -78,26 +83,67 @@ button.icon {
    so content scrolls away beneath it instead of running into the clock. */
 .status-cap {
   position: fixed;
-  z-index: 6;
+  z-index: 5; /* below the page menu (6) and the header (7) */
   top: 0;
   left: 0;
   right: 0;
-  height: env(safe-area-inset-top);
+  /* With the default status bar the inset is 0, but iOS 26 leaves out its top
+     edge blur only if a solid fixed element over 10px high spans the top edge.
+     0.75rem fits in the gap above the content, so it covers nothing. Not
+     limited to display-mode: standalone, which an app added to the home screen
+     without a manifest (the phone preview) may not report. */
+  height: max(env(safe-area-inset-top), 0.75rem);
   background: var(--bg);
 }
-/* With the default status bar, iOS 26 leaves out its top edge blur if a solid
-   fixed element over 10px high spans the top edge. This one fits in the
-   0.75rem gap above the content, so it covers nothing. */
-@media (display-mode: standalone) {
-  .status-cap {
-    height: max(env(safe-area-inset-top), 0.75rem);
+/* Content scrolling up blurs and fades out behind the header (or, in the
+   full-screen flows, below the strip), with no visible edge: the mask eases
+   both the blur and the tint out towards the bottom. */
+.status-cap::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(var(--top-clear) + var(--header-height) + var(--page-tabs-height, 0rem) + 2rem - 100%);
+  /* Solid where it meets the strip, then see-through: the blur keeps the
+     title readable. */
+  background: linear-gradient(
+    var(--bg),
+    color-mix(in srgb, var(--bg) 60%, transparent) 35%,
+    color-mix(in srgb, var(--bg) 40%, transparent)
+  );
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  --ease-out: linear-gradient(#000 45%, rgb(0 0 0 / 0.74) 62%, rgb(0 0 0 / 0.26) 82%, transparent);
+  -webkit-mask-image: var(--ease-out);
+  mask-image: var(--ease-out);
+  pointer-events: none;
+}
+/* It comes in with the first bit of scrolling (a scroll-driven animation: the
+   scroll position plays it, not time), so at the top nothing is dimmed.
+   Browsers without these always show it. */
+@supports (animation-timeline: scroll()) {
+  .status-cap::after {
+    animation: edge-fade linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 0.6rem;
+  }
+}
+@keyframes edge-fade {
+  from {
+    opacity: 0;
   }
 }
 /* Gear, centred title, +. The outer columns share the leftover space, so the
-   title stays centred on the screen. */
+   title stays centred on the screen. Stays in place while the page scrolls
+   under it. The gap above is a margin, not padding, so that the status cap
+   remains the topmost element at the screen's edge, where iOS looks for it. */
 .app-header {
-  position: relative; /* anchors the settings menu */
-  padding: 0.75rem 1rem 0.6rem;
+  position: sticky; /* also anchors the settings menu */
+  z-index: 7;
+  top: calc(var(--top-clear) + 0.75rem);
+  margin-top: 0.75rem;
+  padding: 0 1rem 0.6rem;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -740,10 +786,13 @@ main {
 /* --- page menu (top of Library and Stats) -------------------------------- */
 /* A glass pill like the tab bar that stays at the top while the page scrolls
    under it. */
+.app:has(.page-tabs) {
+  --page-tabs-height: 2.8rem; /* the fade reaches behind the menu too */
+}
 .page-tabs {
   position: sticky;
-  z-index: 4;
-  top: calc(var(--top-clear) + 0.75rem);
+  z-index: 6;
+  top: calc(var(--top-clear) + var(--header-height));
   margin-bottom: 0.75rem;
   display: flex;
   gap: 0.2rem;
