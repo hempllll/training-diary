@@ -1,11 +1,11 @@
 /* Phone-first layout. Safe-area insets keep content clear of the iPhone notch
    and home indicator when installed to the home screen. */
 :root {
-  /* Where content may start. As a home screen app on iOS 26, the system blurs
-     the page down to about 43px below the status bar, even when not scrolled
-     (a fixed strip doesn't stop it with the black-translucent status bar).
-     2rem here plus the 0.75rem gap that follows clears that. Without a status
-     bar inset, as in a browser, min() makes the extra space 0. */
+  /* Where content may start. Apps added to the home screen with the old
+     black-translucent status bar draw under it, and iOS 26 blurs them down to
+     about 43px below it: 2rem here plus the 0.75rem gap that follows clears
+     that. With the default status bar (index.html), as in a browser, the page
+     starts below it, the inset is 0 and min() leaves no extra space. */
   --top-clear: calc(env(safe-area-inset-top) + min(2rem, 10 * env(safe-area-inset-top)));
 }
 .app {
@@ -74,8 +74,8 @@ button.icon {
 }
 
 /* --- header -------------------------------------------------------------- */
-/* A solid strip behind the status bar (the app draws under it), so content
-   scrolls away beneath it instead of running into the clock. */
+/* A solid strip at the top edge. In old installs it lies behind the status bar,
+   so content scrolls away beneath it instead of running into the clock. */
 .status-cap {
   position: fixed;
   z-index: 6;
@@ -84,6 +84,14 @@ button.icon {
   right: 0;
   height: env(safe-area-inset-top);
   background: var(--bg);
+}
+/* With the default status bar, iOS 26 leaves out its top edge blur if a solid
+   fixed element over 10px high spans the top edge. This one fits in the
+   0.75rem gap above the content, so it covers nothing. */
+@media (display-mode: standalone) {
+  .status-cap {
+    height: max(env(safe-area-inset-top), 0.75rem);
+  }
 }
 /* Gear, centred title, +. The outer columns share the leftover space, so the
    title stays centred on the screen. */
