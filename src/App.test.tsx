@@ -377,6 +377,35 @@ describe('tracking a training day', () => {
     expect(workouts).toHaveLength(2)
     expect(workouts.find((w) => w.id === 'w-pull')!.entries[0].sets).toEqual([{ weight: 50, reps: 12 }])
   })
+
+  it('saves an edited workout from any exercise', async () => {
+    const [push, pull] = seeded.workouts
+    const { user, repo } = await renderApp({
+      ...seeded,
+      workouts: [{ ...push, entries: [...push.entries, ...pull.entries] }],
+    })
+    await expandCard(user, /^Push/)
+    await user.click((await cardMenu(user, 'Push, Tue 20 Oct')).getByRole('menuitem', { name: 'Edit' }))
+    const next = screen.getByRole('button', { name: 'Next exercise' })
+    const previous = screen.getByRole('button', { name: 'Previous exercise' })
+    expect(previous).toBeDisabled()
+
+    // The buttons stay the same on the last exercise.
+    await user.click(next)
+    expect(screen.getByText('Exercise 2 of 2')).toBeInTheDocument()
+    expect(next).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
+
+    await user.click(previous)
+    const reps = screen.getByLabelText('Set 1 reps')
+    await user.clear(reps)
+    await user.type(reps, '7')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    const saved = (await repo.load()).workouts.find((w) => w.date === '2026-10-20')!
+    expect(saved.entries).toHaveLength(2)
+    expect(saved.entries[0].sets[0].reps).toBe(7)
+    expect(await repo.loadActive()).toBeNull()
+  })
 })
 
 describe('library: exercises', () => {

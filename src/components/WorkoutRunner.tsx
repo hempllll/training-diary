@@ -250,17 +250,31 @@ export function WorkoutRunner({
         />
       </div>
 
-      <footer className="runner-bar">
-        <button type="button" disabled={current === 0} onClick={() => onChange(goTo(active, current - 1))}>
-          ‹ Previous
+      {/* Editing usually fixes one thing, so Save is there on every exercise;
+          a new training day is finished from its last one. */}
+      <footer className={active.editing ? 'runner-bar editing' : 'runner-bar'}>
+        <button
+          type="button"
+          aria-label={active.editing ? 'Previous exercise' : undefined}
+          disabled={current === 0}
+          onClick={() => onChange(goTo(active, current - 1))}
+        >
+          {active.editing ? '‹' : '‹ Previous'}
         </button>
-        {isLast ? (
+        {(active.editing || !isLast) && (
+          <button
+            type="button"
+            className={active.editing ? undefined : 'primary'}
+            aria-label={active.editing ? 'Next exercise' : undefined}
+            disabled={isLast}
+            onClick={() => onChange(goTo(active, current + 1))}
+          >
+            {active.editing ? '›' : 'Next ›'}
+          </button>
+        )}
+        {(active.editing || isLast) && (
           <button type="button" className="primary" onClick={onFinish}>
             {active.editing ? 'Save changes' : 'Finish'}
-          </button>
-        ) : (
-          <button type="button" className="primary" onClick={() => onChange(goTo(active, current + 1))}>
-            Next ›
           </button>
         )}
       </footer>
