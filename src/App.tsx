@@ -26,6 +26,7 @@ import {
   finishWorkout,
   localDate,
   newId,
+  NO_FILTER,
   planExerciseIds,
   saveDay,
   saveExercise,
@@ -35,6 +36,7 @@ import {
   startWorkout,
   withoutPlan,
   type ActiveWorkout,
+  type DayFilter,
   type Exercise,
   type RepRange,
   type Span,
@@ -151,7 +153,7 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
   })
   const view = nav.view
   const scrollPositions = useRef(new Map<string, number>())
-  const [filter, setFilter] = useState<Set<string>>(new Set())
+  const [filter, setFilter] = useState<DayFilter>(NO_FILTER)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [backupOpen, setBackupOpen] = useState(false)
   const [choosing, setChoosing] = useState(false)
@@ -261,8 +263,8 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
 
   function handleSaveDay(day: TrainingDay, back: View, fromWorkout?: string) {
     void update((d) => (fromWorkout ? savePlanFromWorkout(d, day, fromWorkout) : saveDay(d, day)))
-    // The training day moves to the new plan; a "No plan" filter would hide it.
-    if (fromWorkout) setFilter(new Set())
+    // The training day moves to the new plan; the filter could hide it.
+    if (fromWorkout) setFilter(NO_FILTER)
     notify(`Saved ${day.name}.`)
     navigate(back)
   }
@@ -380,6 +382,7 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
       <HomeScreen
         diary={d}
         active={active}
+        today={today}
         filter={filter}
         onFilterChange={setFilter}
         expanded={expanded}
@@ -485,7 +488,7 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
           onRestore={(restored) => {
             void update(() => restored)
             setBackupOpen(false)
-            setFilter(new Set())
+            setFilter(NO_FILTER)
             notify('Backup restored.')
           }}
           onClose={() => setBackupOpen(false)}

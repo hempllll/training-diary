@@ -1,14 +1,24 @@
 import { useState, type AnimationEvent } from 'react'
-import { dayFilters, planExerciseIds, recentWorkouts, withoutPlan, type ActiveWorkout, type Diary } from '../diary'
+import {
+  filterWorkouts,
+  knownFilter,
+  planExerciseIds,
+  withoutPlan,
+  type ActiveWorkout,
+  type DayFilter,
+  type Diary,
+} from '../diary'
 import { formatDate, formatKg, setGroups } from '../ui/format'
+import { FilterMenu } from './FilterMenu'
 import { WorkoutMenu } from './WorkoutMenu'
 
 interface HomeScreenProps {
   diary: Diary
   active: ActiveWorkout | null
-  /** Plan ids to show; empty = all. */
-  filter: ReadonlySet<string>
-  onFilterChange: (filter: Set<string>) => void
+  today: string
+  /** Which training days to show. */
+  filter: DayFilter
+  onFilterChange: (filter: DayFilter) => void
   /** Training days opened up to show their exercises. */
   expanded: ReadonlySet<string>
   onExpandedChange: (expanded: Set<string>) => void
@@ -24,7 +34,7 @@ interface HomeScreenProps {
 const animates = () => window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ?? false
 
 /**
- * Tracked training days, newest first, with a filter by plan (a new one is
+ * Tracked training days, newest first, with a filter menu (a new one is
  * tracked with the header's + button). Each card shows the plan, date and body
  * weight; tapping it opens it up (smoothly, several at once) to show the
  * description and exercises, with a ⋯ menu to edit or delete the day,
@@ -33,7 +43,8 @@ const animates = () => window.matchMedia?.('(prefers-reduced-motion: no-preferen
 export function HomeScreen({
   diary,
   active,
-  filter,
+  today,
+  filter: chosenFilter,
   onFilterChange,
   expanded,
   onExpandedChange,
@@ -45,8 +56,8 @@ export function HomeScreen({
 }: HomeScreenProps) {
   // Cards playing their closing animation; they leave `expanded` when it ends.
   const [closing, setClosing] = useState<ReadonlySet<string>>(new Set())
-  const filters = dayFilters(diary)
-  const workouts = recentWorkouts(diary.workouts, filter)
+  const filter = knownFilter(diary, chosenFilter)
+  const workouts = filterWorkouts(diary.workouts, filter, today)
   const exerciseName = new Map(diary.exercises.map((e) => [e.id, e.name]))
 
   /** A copy of `set` with `id` added or removed. */
@@ -89,22 +100,13 @@ export function HomeScreen({
         )
       )}
 
-      {filters.length > 1 && (
-        <div className="chips" role="group" aria-label="Show plans">
-          <button type="button" aria-pressed={filter.size === 0} onClick={() => onFilterChange(new Set())}>
-            All
-          </button>
-          {filters.map((f) => (
-            <button key={f.id} type="button" aria-pressed={filter.has(f.id)} onClick={() => onFilterChange(toggled(filter, f.id))}>
-              {f.name}
-            </button>
-          ))}
-        </div>
+      {diary.workouts.length > 0 && (
+        <FilterMenu diary={diary} filter={filter} onChange={onFilterChange} count={workouts.length} />
       )}
 
       {workouts.length === 0 ? (
         <p className="notice">
-          {diary.workouts.length === 0 ? 'No training days tracked yet.' : 'No training days for these plans.'}
+          {diary.workouts.length === 0 ? 'No training days tracked yet.' : 'No training days match the filter.'}
         </p>
       ) : (
         <ul className="list">

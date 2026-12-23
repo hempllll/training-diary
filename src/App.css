@@ -163,6 +163,79 @@ button.icon {
   transform-origin: top left;
   animation: menu-open 0.3s var(--spring);
 }
+/* The home screen's filter button, what is chosen, and its drop-down menu. */
+.filter-bar {
+  position: relative; /* anchors the menu */
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.filter-button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem 0.4rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+.filter-button .header-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.filter-button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.filter-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.filter-clear {
+  flex: none;
+  min-width: 2.4rem;
+  min-height: 2.4rem;
+}
+.filter-menu {
+  position: absolute;
+  z-index: 9;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  width: min(100%, 24rem);
+  max-height: max(16rem, 100dvh - 12rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  border-radius: 1rem;
+  /* Solid, unlike the other menus: it covers cards full of text. */
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    0 10px 30px rgb(0 0 0 / 0.22);
+  transform-origin: top left;
+  animation: menu-open 0.3s var(--spring);
+}
+.filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+}
+.filter-head h2 {
+  font-size: 1.05rem;
+}
+.filter-reset {
+  color: var(--accent);
+}
 /* A training day's ⋯ menu, fixed above its button (WorkoutMenu sets right
    and bottom). */
 .day-menu {
@@ -757,6 +830,7 @@ main {
   .page-tabs,
   .toast,
   .menu,
+  .filter-menu,
   .glass-button,
   .card-body,
   .card-toggle .chevron,

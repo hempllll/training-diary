@@ -86,7 +86,8 @@ At the top are the **settings gear** (left) and the **+** button (right).
   cards can be open at once; the day you just saved opens by itself.
 - The **⋯** button of an opened card has **Edit** and **Delete** (which asks once
   more). Editing waits until the training day in progress is finished.
-- The chips at the top filter by plan (several at once); **All** shows everything.
+- The **Filter** button narrows the list by plan (several at once), period and exercise;
+  **✕** next to it shows everything again.
   Plans you deleted still show up here if they were tracked.
 
 ### Tracking a training day
