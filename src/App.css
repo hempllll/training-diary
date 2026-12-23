@@ -862,6 +862,10 @@ main {
   flex: 1;
   padding-block: 0.75rem;
 }
+/* Editing: small arrows, the rest of the bar is "Save changes". */
+.runner-bar.editing button:not(.primary) {
+  flex: 0 0 3.25rem;
+}
 .date-input {
   padding: 0.35rem 0.4rem;
   font-size: 0.9rem;

@@ -115,7 +115,8 @@ At the top are the **settings gear** (left) and the **+** button (right).
   **description** of the day (e.g. "Short on time"), and a different **date**.
 - **Finish** saves the day. **‹** (Leave) keeps it in progress to continue later,
   even if you close the app. **Discard training day** throws it away.
-- Editing a saved day works the same way and ends with **Save changes**.
+- Editing a saved day works the same way, with **Save changes** at the bottom of
+  every exercise; **‹** and **›** next to it step through them.
 
 ### Rest days
 
