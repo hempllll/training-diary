@@ -156,7 +156,6 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
   const [filter, setFilter] = useState<DayFilter>(NO_FILTER)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [backupOpen, setBackupOpen] = useState(false)
-  const [choosing, setChoosing] = useState(false)
   /** The training day just finished without a plan, while asking to make one of it. */
   const [planOffer, setPlanOffer] = useState<string | null>(null)
   // Choices on the Stats pages, kept while moving around the app.
@@ -218,7 +217,6 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
   // --- workouts ------------------------------------------------------------
 
   function track(started: ActiveWorkout) {
-    setChoosing(false)
     void setActive(started)
     navigate({ name: 'run' })
   }
@@ -227,12 +225,6 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
     const day = diary?.days.find((d) => d.id === dayId)
     if (day && diary) track(startWorkout(day, diary, now()))
   }
-
-  // The header's + tracks a training day: it resumes the one in progress, or
-  // asks which plan to track (or none).
-  const add = active
-    ? { label: 'Resume training day', run: () => navigate({ name: 'run' }) }
-    : { label: 'Track a training day', run: () => setChoosing(true) }
 
   function handleFinish() {
     if (!active || !diary) return
@@ -251,6 +243,16 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
   function makePlan(workoutId: string) {
     setPlanOffer(null)
     navigate({ name: 'day', id: null, back: { name: 'home' }, fromWorkout: workoutId })
+  }
+
+  function handleLeave() {
+    // Nothing to come back to if a finished training day was opened for editing
+    // but not changed.
+    if (active?.editing) {
+      const saved = diary?.workouts.find((w) => w.id === active.workout.id)
+      if (JSON.stringify(saved) === JSON.stringify(active.workout)) void setActive(null)
+    }
+    navigate({ name: 'home' })
   }
 
   function handleDiscard() {
@@ -279,7 +281,7 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
           diary={d}
           onChange={(next) => void setActive(next)}
           onFinish={handleFinish}
-          onLeave={() => navigate({ name: 'home' })}
+          onLeave={handleLeave}
           onDiscard={handleDiscard}
           createExercise={createExercise}
         />
@@ -387,7 +389,6 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
         onFilterChange={setFilter}
         expanded={expanded}
         onExpandedChange={setExpanded}
-        onResume={() => navigate({ name: 'run' })}
         onEditWorkout={(id) => {
           const workout = d.workouts.find((w) => w.id === id)
           if (!workout || active) return
@@ -413,7 +414,22 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
   return (
     <div className={focused ? 'app' : 'app has-tab-bar'}>
       <div className="status-cap" aria-hidden="true" />
-      {!focused && <AppHeader addLabel={add.label} onAdd={add.run} onBackup={() => setBackupOpen(true)} />}
+      {/* + asks which plan to track (or none). With a training day in progress
+          it is a Resume button, which can also start a new one instead. */}
+      {!focused && (
+        <AppHeader
+          active={active}
+          onResume={() => navigate({ name: 'run' })}
+          chooser={
+            <PlanChooser
+              days={diary.days}
+              onChoose={handleStart}
+              onWithoutPlan={() => track(startWithoutPlan(diary, now()))}
+            />
+          }
+          onBackup={() => setBackupOpen(true)}
+        />
+      )}
 
       {/* Floats over the top right and fades out; a tap dismisses it early. */}
       {toast && (
@@ -453,15 +469,6 @@ function App({ repo: repoProp, now = () => new Date() }: AppProps) {
               PAGES[t].map((p) => ({ label: p.label, onSelect: () => navigate(p.view) })),
             ]),
           )}
-        />
-      )}
-
-      {choosing && (
-        <PlanChooser
-          days={diary.days}
-          onChoose={handleStart}
-          onWithoutPlan={() => track(startWithoutPlan(diary, now()))}
-          onClose={() => setChoosing(false)}
         />
       )}
 

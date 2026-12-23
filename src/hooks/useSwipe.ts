@@ -6,7 +6,7 @@ const MIN_DISTANCE = 60
 const MAX_DURATION = 600
 
 /** Touches here belong to the control, not to the page. */
-const OWN_GESTURES = 'input, textarea, select, .backdrop, .tab-bar, .filter-menu, .menu-backdrop'
+const OWN_GESTURES = 'input, textarea, select, .backdrop, .tab-bar, .glass-panel, .menu-backdrop'
 
 /** Whether a touch starts inside something that scrolls sideways itself. */
 function inSidewaysScroller(el: Element | null): boolean {

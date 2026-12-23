@@ -21,6 +21,9 @@
   --glass-shine: rgb(255 255 255 / 0.6);
   --glass-selected: rgb(0 0 0 / 0.08);
   --glass-lens: rgb(0 0 0 / 0.05);
+  /* A round button lit up by a touch, and the panel it grows into. */
+  --glass-lit: rgb(0 0 0 / 0.13);
+  --glass-panel: rgb(255 255 255 / 0.76);
 
   /* Progress chart line, checked for contrast and lightness against the
      surface in each mode (the dark one is a separate step, not a flip). */
@@ -44,6 +47,8 @@
     --glass-shine: rgb(255 255 255 / 0.12);
     --glass-selected: rgb(255 255 255 / 0.14);
     --glass-lens: rgb(255 255 255 / 0.2);
+    --glass-lit: rgb(255 255 255 / 0.32);
+    --glass-panel: rgb(42 46 53 / 0.76);
     --chart-line: #3f95ee;
     --chart-faint: #2e5a86;
   }

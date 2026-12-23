@@ -22,7 +22,6 @@ interface HomeScreenProps {
   /** Training days opened up to show their exercises. */
   expanded: ReadonlySet<string>
   onExpandedChange: (expanded: Set<string>) => void
-  onResume: () => void
   onEditWorkout: (id: string) => void
   /** Make a plan out of a training day tracked without one. */
   onMakePlan: (id: string) => void
@@ -48,7 +47,6 @@ export function HomeScreen({
   onFilterChange,
   expanded,
   onExpandedChange,
-  onResume,
   onEditWorkout,
   onMakePlan,
   onDeleteWorkout,
@@ -82,22 +80,16 @@ export function HomeScreen({
 
   return (
     <section className="screen">
-      {active ? (
-        <button type="button" className="primary start" onClick={onResume}>
-          {active.editing ? 'Resume editing' : 'Resume'}: {active.workout.dayName}
-        </button>
-      ) : (
-        diary.days.length === 0 && (
-          <div className="empty">
-            <p className="notice">
-              Create a plan (e.g. Push, Pull, Legs), or tap + to track a training day without one and make a plan out
-              of it afterwards.
-            </p>
-            <button type="button" className="primary" onClick={onCreateDay}>
-              + New plan
-            </button>
-          </div>
-        )
+      {!active && diary.days.length === 0 && (
+        <div className="empty">
+          <p className="notice">
+            Create a plan (e.g. Push, Pull, Legs), or tap + to track a training day without one and make a plan out of
+            it afterwards.
+          </p>
+          <button type="button" className="primary" onClick={onCreateDay}>
+            + New plan
+          </button>
+        </div>
       )}
 
       {diary.workouts.length > 0 && (
